@@ -1,0 +1,10 @@
+{
+  "name": "trivy-demo",
+  "version": "1.0.0",
+  "description": "A tiny app for our Trivy demo",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "lodash": "4.17.11"
+  }
+}

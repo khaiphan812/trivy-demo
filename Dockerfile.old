@@ -1,0 +1,14 @@
+# OLD version: old base image, runs as root
+
+# Node 14 is old and no longer gets security updates
+FROM node:14
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm install
+
+COPY index.js config.js ./
+
+# No USER line, so the app runs as root (admin)
+CMD ["node", "index.js"]

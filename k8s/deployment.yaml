@@ -1,0 +1,21 @@
+# A Kubernetes file that tells the cluster how to run our app.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trivy-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: trivy-demo
+  template:
+    metadata:
+      labels:
+        app: trivy-demo
+    spec:
+      containers:
+        - name: trivy-demo
+          image: demo:old
+          securityContext:
+            # BAD: gives the container full power over the machine
+            privileged: true

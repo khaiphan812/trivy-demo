@@ -1,0 +1,21 @@
+# Runs a Trivy scan every time someone pushes code to GitHub.
+# If Trivy finds a HIGH or CRITICAL problem, the job fails (red X).
+name: Trivy security scan
+
+on: [push]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        # Pinned to an exact commit (SHA), not a tag. Tags can be moved by attackers.
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Scan the code with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: 1
