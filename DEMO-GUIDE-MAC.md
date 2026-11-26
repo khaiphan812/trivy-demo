@@ -13,27 +13,6 @@ Total demo time: about **5.5 minutes**.
 
 ---
 
-## Part 0 – One person only: put the repo on GitHub
-
-1. Create a new **public** repo on GitHub called `trivy-demo` (no README).
-2. Unzip `trivy-demo.zip`. In Terminal, go into that folder (`cd` + drag the folder into the window) and run:
-
-```bash
-git init
-git add .
-git commit -m "Demo app with security problems on purpose"
-git branch -M main
-git remote add origin https://github.com/YOUR-NAME/trivy-demo.git
-git push -u origin main
-```
-
-> If GitHub blocks the push because it found an AWS key: the key is fake.
-> Open the link in the error message, choose the "false positive" / "used in tests" option, then push again.
-
-3. Add your two teammates as collaborators (repo → Settings → Collaborators).
-
----
-
 ## Part 1 – Install (one time, on the laptop we will present with)
 
 ### 1. Check what you already have
@@ -69,7 +48,7 @@ trivy --version
 
 ```bash
 cd ~/Documents
-git clone https://github.com/YOUR-NAME/trivy-demo.git
+git clone https://github.com/khaiphan812/trivy-demo.git
 cd trivy-demo
 ```
 
@@ -111,10 +90,6 @@ git status
 
 `git status` should say **"nothing to commit, working tree clean"**.
 
-### 6. Record the GitHub Actions run (backup for slides)
-
-See **Part 5**.
-
 ---
 
 ## Part 3 – Demo day
@@ -143,7 +118,8 @@ trivy fs --severity HIGH,CRITICAL .
 ```
 
 **Point at:**
-- `package-lock.json` table → **Library**: lodash, **Installed**: 4.17.11, **Fixed Version**, **Severity**, the **CVE** number
+- The **Report Summary** table at the top first: 4 vulnerabilities, 1 secret
+- Then scroll down to the `package-lock.json` table → **Library**: lodash, **Installed**: 4.17.11, **Fixed Version**, **Severity**, the **CVE** number
 - The secrets part → `config.js`, **AWS Access Key ID**, CRITICAL
 
 **Say (short):**
@@ -204,11 +180,11 @@ The last line shows **1** = **fail**. A pipeline would stop here.
 **Step 2 – Fix both problems:**
 
 ```bash
-npm install lodash@latest --package-lock-only --ignore-scripts
+npm install lodash@4.18.1 --package-lock-only --ignore-scripts --prefer-offline
 cp config.fixed.js config.js
 ```
 
-**Say:** "First line: update lodash to a safe version. Second line: replace the config file with one that reads the key from an environment variable instead of the code."
+**Say:** "First line: update lodash to 4.18.1, which fixes all four CVEs. Second line: replace the config file with one that reads the key from an environment variable instead of the code."
 
 **Step 3 – Scan again:**
 
@@ -218,9 +194,9 @@ trivy fs --severity HIGH,CRITICAL --exit-code 1 .
 echo $?
 ```
 
-Now it shows **0** = **pass**.
+Now it shows **0** = **pass**. The Report Summary shows **0** for both files.
 
-**Then:** switch back to the slides and show the GitHub Actions screenshots (red X, then green check).
+**Then:** switch back to the slides and show the GitHub Actions screenshots (failed, then passed).
 
 ---
 
@@ -229,45 +205,3 @@ Now it shows **0** = **pass**.
 ```bash
 git restore .
 ```
-
----
-
-## Part 4 – If something goes wrong
-
-| Problem | What to do |
-|---|---|
-| `trivy: command not found` | Run `brew install trivy` again, then open a new Terminal window. |
-| `trivy image` error about Docker | Docker Desktop is not running. Start it and wait. |
-| It is downloading for a long time | Add `--skip-db-update` (or `--skip-check-update` for `trivy config`). |
-| No secret found in Demo 1 | Check the folder name has no `test` or `example` in it. |
-| Demo 4 still shows 1 after the fix | Run `trivy fs --severity HIGH,CRITICAL .` without `--exit-code` to see what is left. |
-| Anything else / no time | Stop and show the backup screenshots. Keep talking. |
-
----
-
-## Part 5 – Record GitHub Actions (for the slides)
-
-The class has not learned GitHub Actions, so we show screenshots instead of doing it live.
-
-1. On GitHub, open the repo → **Actions** tab. The run from Part 0 should be a **red X**
-   (Trivy found problems). Click it, click the job, open the "Scan the code with Trivy" step.
-   **Take a screenshot.**
-2. On your laptop, fix the problems and push:
-
-```bash
-npm install lodash@latest --package-lock-only --ignore-scripts
-cp config.fixed.js config.js
-git add .
-git commit -m "Fix lodash and remove hardcoded key"
-git push
-```
-
-3. Wait about 1 minute. The new run should be a **green check**. **Take a screenshot.**
-4. Put the problems back so the live demo still works:
-
-```bash
-git revert --no-edit HEAD
-git push
-```
-
-5. Put both screenshots on the "Trivy in a pipeline" slide.
