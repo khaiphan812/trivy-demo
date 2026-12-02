@@ -14,6 +14,9 @@ Total demo time: about **4.5 minutes**. Two people do the demo.
 
 B starts the demo from the "Live Demo" slide. After Demo 4, C switches back to the slides and A continues with the GitHub Actions slide.
 
+> Our presenting laptop is a Mac, so on demo day we use `./demo.sh` (see [DEMO-GUIDE-MAC.md](DEMO-GUIDE-MAC.md)).
+> `demo.sh` does not run in PowerShell. On Windows, type the commands below by hand.
+
 ---
 
 ## Part 1 – Install (one time, on the laptop we will present with)

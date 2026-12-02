@@ -14,6 +14,10 @@ Total demo time: about **4.5 minutes**. Two people do the demo.
 
 B starts the demo from the "Live Demo" slide. After Demo 4, C switches back to the slides and A continues with the GitHub Actions slide.
 
+We run the demo with **`./demo.sh`**. It shows each command on the screen and runs it when you press **Enter**,
+so there is no typing and no copy-paste. Talk first, then press Enter.
+The plain commands are in [COMMANDS.md](COMMANDS.md), as a backup.
+
 ---
 
 ## Part 1 – Install (one time, on the laptop we will present with)
@@ -79,13 +83,17 @@ docker build -t demo:fixed .
 
 ### 4. Do a full practice run
 
-Run **Part 3** from start to end, with a timer.
+Run **Part 3** from start to end, with a timer, using `./demo.sh`.
 This also fills Trivy's cache and npm's cache, so the real demo is fast and works offline.
 Take a screenshot of every result. These are our backup if something breaks in class.
 
 ### 5. Reset everything
 
-Do **Part 4** (Reset). Always reset after a practice run.
+```bash
+./demo.sh reset
+```
+
+Always reset after a practice run. See **Part 4**.
 
 ---
 
@@ -98,32 +106,31 @@ Do **Part 4** (Reset). Always reset after a practice run.
 3. Make the terminal big:
    - Terminal app: make the window wide, press `Cmd` + `+` a few times.
    - VS Code: right-click the terminal tab bar → **Maximize Panel Size**, press `Cmd` + `B` to hide the sidebar, press `Cmd` + `+` a few times.
-4. Check that everything is ready:
+4. Check that everything is ready (needs internet, so do it while the Wi-Fi is good):
 
 ```bash
 cd ~/Documents/trivy-demo
-git status
-docker images demo
+./demo.sh check
 clear
 ```
 
-`git status` must say **"nothing to commit, working tree clean"**. `docker images demo` must show `demo:old` and `demo:fixed`.
+It must end with **"All good. Ready to demo."** If not, do what it says.
+`check` also updates Trivy's database, so Trivy does not need the internet during the demo.
 
-> Bad Wi-Fi in class? Add `--skip-db-update` to every `trivy fs` and `trivy image` command,
-> and `--skip-check-update` to the `trivy config` command. Trivy will use what it downloaded at home.
+**How `./demo.sh` works:** it clears the screen, then shows a command after a green `$`.
+Nothing runs until you press **Enter**. When the command finishes, the next one appears. Press Enter again.
 
 ---
 
 ### Demo 1 – Scan the code (B, 1:15)
 
 ```bash
-trivy fs --severity HIGH,CRITICAL .
+./demo.sh 1
 ```
 
-**What you will see:**
-- **Report Summary** at the top: `package-lock.json` has 4 vulnerabilities, `config.js` has 1 secret
-- The `package-lock.json` table: **Library** lodash, **Installed** 4.17.11, **Fixed Version**, **Severity** (1 CRITICAL, 3 HIGH), the **CVE** number
-- The secrets part: `config.js`, **AWS Access Key ID**, CRITICAL
+| Enter | What runs | What you will see |
+|---|---|---|
+| 1st | `trivy fs --severity HIGH,CRITICAL .` | **Report Summary**: `package-lock.json` 4 vulnerabilities, `config.js` 1 secret. Then the lodash table (**Installed** 4.17.11, **Fixed Version**, **Severity**: 1 CRITICAL, 3 HIGH) and the **AWS Access Key ID** secret (CRITICAL) |
 
 The numbers can change a little when Trivy's database updates. Do not promise an exact number.
 
@@ -132,28 +139,27 @@ The numbers can change a little when Trivy's database updates. Do not promise an
 ### Demo 2 – Scan the Docker image (C, 1:15)
 
 ```bash
-clear
-trivy image --severity HIGH,CRITICAL --table-mode summary --pkg-types os demo:old
+./demo.sh 2
 ```
 
-```bash
-trivy image --severity HIGH,CRITICAL --table-mode summary --pkg-types os demo:fixed
-```
+| Enter | What runs | What you will see |
+|---|---|---|
+| 1st | `trivy image … demo:old` | `demo:old (debian 10.13)`: about **562** problems |
+| 2nd | `trivy image … demo:fixed` | `demo:fixed (alpine)`: about **4** problems |
 
-**What you will see:** `demo:old (debian 10.13)` has about **562** problems. `demo:fixed (alpine)` has about **4**.
-
-> Keep `--pkg-types os`. Without it, the summary lists every npm package inside the image (more than 1,000 lines).
+The command uses `--pkg-types os`. Without it, the summary lists every npm package inside the image (more than 1,000 lines).
 
 ---
 
 ### Demo 3 – Scan the config files (C, 0:45)
 
 ```bash
-clear
-trivy config --severity HIGH,CRITICAL .
+./demo.sh 3
 ```
 
-**What you will see:** the summary shows `Dockerfile` **0**, `Dockerfile.old` **1**, `k8s/deployment.yaml` **3**.
+| Enter | What runs | What you will see |
+|---|---|---|
+| 1st | `trivy config --severity HIGH,CRITICAL .` | Summary: `Dockerfile` **0**, `Dockerfile.old` **1**, `k8s/deployment.yaml` **3** |
 
 **Point at:**
 - `Dockerfile.old` → DS-0002: no `USER` line, so the image runs as **root** (admin)
@@ -165,37 +171,22 @@ There are 2 other Kubernetes findings. You do not need to explain them.
 
 ### Demo 4 – Security gate: fail, fix, pass (C, 1:30)
 
-**Step 1 – Run Trivy like a pipeline would:**
-
 ```bash
-clear
-trivy fs --severity HIGH,CRITICAL --exit-code 1 .
-echo $?
+./demo.sh 4
 ```
 
-The last line shows **1** = **fail**. A pipeline would stop here.
+| Enter | What runs | What you will see |
+|---|---|---|
+| 1st | `trivy fs --severity HIGH,CRITICAL --exit-code 1 .` | The same problems as Demo 1 |
+| 2nd | `echo $?` | **1** = **fail**. A pipeline would stop here |
+| 3rd | `npm install lodash@4.18.1 …` | `found 0 vulnerabilities`. lodash is now 4.18.1 |
+| 4th | `cp config.fixed.js config.js` | Nothing. The key now comes from an environment variable |
+| 5th | *(clears the screen)* | – |
+| 6th | `trivy fs --severity HIGH,CRITICAL --exit-code 1 .` | `package-lock.json` **0**. `config.js` is gone from the report because the secret is gone |
+| 7th | `echo $?` | **0** = **pass** |
 
-**Step 2 – Fix both problems:**
-
-```bash
-npm install lodash@4.18.1 --package-lock-only --ignore-scripts --prefer-offline
-cp config.fixed.js config.js
-```
-
-> If the `npm` line fails (no internet, empty cache), use this instead. It needs no internet:
-> ```bash
-> git checkout 16e86b7 -- package.json package-lock.json config.js
-> ```
-
-**Step 3 – Scan again:**
-
-```bash
-clear
-trivy fs --severity HIGH,CRITICAL --exit-code 1 .
-echo $?
-```
-
-Now it shows **0** = **pass**. The Report Summary shows `package-lock.json` with **0**, and `config.js` is gone from the report because the secret is gone.
+If the `npm` line fails (no internet, empty cache), the script prints a yellow message and shows the backup fix,
+`git checkout 16e86b7 -- …`. Just press Enter. It needs no internet.
 
 **Optional (VS Code):** open **Source Control** (`Ctrl` + `Shift` + `G`) to show what changed: lodash 4.17.11 → 4.18.1, and the key removed from `config.js`.
 
@@ -207,22 +198,22 @@ Now it shows **0** = **pass**. The Report Summary shows `package-lock.json` with
 
 ```bash
 cd ~/Documents/trivy-demo
-git restore --source=HEAD --staged --worktree .
-rm -rf node_modules
-git status
+./demo.sh reset
 ```
 
-- The `git restore` line puts the "bad" files back. Use this full line, not just `git restore .`:
-  the backup fix (`git checkout 16e86b7 -- ...`) stages the files, and plain `git restore .` does not undo that.
-- `rm -rf node_modules` is only needed if someone ran a full `npm install`. It is safe to run anyway.
-- `git status` must say **"nothing to commit, working tree clean"**.
+It must print **"Reset done. The demo problems are back. Ready to demo again."**
 
-Check that the demo is "broken" again:
-
-```bash
-trivy fs --severity HIGH,CRITICAL --exit-code 1 . > /dev/null; echo $?
-```
-
-It must print **1**. Then you are ready to demo again.
+What it does:
+- `git restore --source=HEAD --staged --worktree .` puts the "bad" files back, even if the backup fix was used
+  (the backup fix stages the files, and plain `git restore .` does not undo that).
+- `rm -rf node_modules`, in case someone ran a full `npm install`.
+- Runs Trivy once to check that the demo problems are back.
 
 Do **not** delete the Docker images or Trivy's cache. Keeping them makes the next demo fast.
+
+---
+
+## If `./demo.sh` does not work
+
+- `permission denied`: run `chmod +x demo.sh`, or use `bash demo.sh 1` instead of `./demo.sh 1`.
+- Anything else: type the commands from [COMMANDS.md](COMMANDS.md) by hand.
