@@ -71,7 +71,7 @@ case "$1" in
     trivy --version | grep -q '0\.69\.4' && { echo "STOP: Trivy 0.69.4 is the malicious version. Run: brew upgrade trivy"; ok=0; }
     docker info > /dev/null 2>&1 || { echo "Docker is not running. Open Docker Desktop."; ok=0; }
     for img in demo:old demo:fixed; do
-      docker image inspect "$img" > /dev/null 2>&1 || { echo "Missing image $img. See Part 2 of the demo guide."; ok=0; }
+      docker image inspect "$img" > /dev/null 2>&1 || { echo "Missing image $img. See \"Running the demo\" in README.md."; ok=0; }
     done
     [ -z "$(git status --porcelain)" ] || { echo "Repo is not clean. Run: ./demo.sh reset"; ok=0; }
     echo "Updating Trivy's database and checks (needs internet)..."

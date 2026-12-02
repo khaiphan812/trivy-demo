@@ -16,10 +16,28 @@ A tiny Node.js app with problems added **on purpose**, so Trivy has something to
 | `config.fixed.js` | The **fixed** config (key comes from an environment variable) | used in Demo 4 |
 | `.github/workflows/trivy.yml` | Runs Trivy on GitHub every time we push | GitHub Actions |
 
-## Demo guides
+## Running the demo (macOS)
 
-- Windows: [DEMO-GUIDE-WINDOWS.md](DEMO-GUIDE-WINDOWS.md)
-- macOS: [DEMO-GUIDE-MAC.md](DEMO-GUIDE-MAC.md)
+One-time setup: install Docker Desktop and Trivy (`brew install trivy`, never v0.69.4), then:
+
+```bash
+trivy image --download-db-only
+docker build -f Dockerfile.old -t demo:old .
+docker build -t demo:fixed .
+```
+
+Demo day:
+
+```bash
+./demo.sh check
+./demo.sh 1
+./demo.sh 2
+./demo.sh 3
+./demo.sh 4
+./demo.sh reset
+```
+
+Each command is shown first and runs when you press Enter.
 
 ## Important notes
 
