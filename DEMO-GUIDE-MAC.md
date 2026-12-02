@@ -1,15 +1,18 @@
 # Trivy Demo Guide – macOS
 
-Use the **Terminal** app for every command (press `Cmd` + `Space`, type "Terminal").
+Use the **Terminal** app or the **VS Code terminal** for every command.
+(VS Code: open this repo folder, then press `` Ctrl + ` ``. You are already in the repo, so skip every `cd` line.)
 
-Total demo time: about **5.5 minutes**.
+Total demo time: about **4.5 minutes**. Two people do the demo.
 
 | Demo | What we show | Who | Time |
 |---|---|---|---|
-| 1 | Scan the code: old library + leaked key | A | 1.5 min |
-| 2 | Scan the Docker image: old vs. new | B | 1.5 min |
-| 3 | Scan the config files: Dockerfile + Kubernetes | C | 1 min |
-| 4 | Security gate: fail → fix → pass | C | 1.5 min |
+| 1 | Scan the code: old library + leaked key | B | 1:15 |
+| 2 | Scan the Docker image: old vs. new | C | 1:15 |
+| 3 | Scan the config files: Dockerfile + Kubernetes | C | 0:45 |
+| 4 | Security gate: fail → fix → pass | C | 1:30 |
+
+B starts the demo from the "Live Demo" slide. After Demo 4, C switches back to the slides and A continues with the GitHub Actions slide.
 
 ---
 
@@ -57,7 +60,7 @@ cd trivy-demo
 
 ### 2. Download Trivy's vulnerability database
 
-This is a big download. Do it now, not in class.
+This is a big download (about 140 MB). Do it now, not in class.
 
 ```bash
 trivy image --download-db-only
@@ -72,98 +75,104 @@ docker build -f Dockerfile.old -t demo:old .
 docker build -t demo:fixed .
 ```
 
-`demo:old` is big (about 1 GB). That is normal.
+`demo:old` is big (about 1.3 GB). That is normal.
 
 ### 4. Do a full practice run
 
 Run **Part 3** from start to end, with a timer.
+This also fills Trivy's cache and npm's cache, so the real demo is fast and works offline.
 Take a screenshot of every result. These are our backup if something breaks in class.
 
 ### 5. Reset everything
 
-Demo 4 changes two files. Put them back:
-
-```bash
-git restore .
-git status
-```
-
-`git status` should say **"nothing to commit, working tree clean"**.
+Do **Part 4** (Reset). Always reset after a practice run.
 
 ---
 
 ## Part 3 – Demo day
 
-### Before we start
+### Before we start (5 minutes before)
 
 1. Open **Docker Desktop** and wait until it is running.
-2. Turn on **Focus / Do Not Disturb** (so no pop-ups).
-3. Open Terminal. Make the window wide. Press `Cmd` + `+` a few times to make the text bigger.
-4. Go to the folder and clear the screen:
+2. Turn on **Focus / Do Not Disturb** (so no pop-ups). In VS Code, also click the bell icon (bottom right) → **Do Not Disturb**.
+3. Make the terminal big:
+   - Terminal app: make the window wide, press `Cmd` + `+` a few times.
+   - VS Code: right-click the terminal tab bar → **Maximize Panel Size**, press `Cmd` + `B` to hide the sidebar, press `Cmd` + `+` a few times.
+4. Check that everything is ready:
 
 ```bash
 cd ~/Documents/trivy-demo
+git status
+docker images demo
 clear
 ```
+
+`git status` must say **"nothing to commit, working tree clean"**. `docker images demo` must show `demo:old` and `demo:fixed`.
 
 > Bad Wi-Fi in class? Add `--skip-db-update` to every `trivy fs` and `trivy image` command,
 > and `--skip-check-update` to the `trivy config` command. Trivy will use what it downloaded at home.
 
 ---
 
-### Demo 1 – Scan the code (A, 1.5 min)
+### Demo 1 – Scan the code (B, 1:15)
 
 ```bash
 trivy fs --severity HIGH,CRITICAL .
 ```
 
-**Point at:**
-- The **Report Summary** table at the top first: 4 vulnerabilities, 1 secret
-- Then scroll down to the `package-lock.json` table → **Library**: lodash, **Installed**: 4.17.11, **Fixed Version**, **Severity**, the **CVE** number
-- The secrets part → `config.js`, **AWS Access Key ID**, CRITICAL
+**What you will see:**
+- **Report Summary** at the top: `package-lock.json` has 4 vulnerabilities, `config.js` has 1 secret
+- The `package-lock.json` table: **Library** lodash, **Installed** 4.17.11, **Fixed Version**, **Severity** (1 CRITICAL, 3 HIGH), the **CVE** number
+- The secrets part: `config.js`, **AWS Access Key ID**, CRITICAL
+
+The numbers can change a little when Trivy's database updates. Do not promise an exact number.
 
 **Say (short):**
-"Our app is very small, but it uses an old library with known problems. Trivy found them just by reading our files. We did not even run the app. It also found a cloud key that someone typed into the code."
+"Our app is tiny, but it uses an old library with known holes. Trivy found them just by reading our files. We did not even run the app. It also found a cloud key that someone typed into the code. Now [C] will scan the Docker image."
 
 ---
 
-### Demo 2 – Scan the Docker image (B, 1.5 min)
+### Demo 2 – Scan the Docker image (C, 1:15)
 
 ```bash
 clear
-trivy image --severity HIGH,CRITICAL --table-mode summary demo:old
+trivy image --severity HIGH,CRITICAL --table-mode summary --pkg-types os demo:old
 ```
 
 ```bash
-trivy image --severity HIGH,CRITICAL --table-mode summary demo:fixed
+trivy image --severity HIGH,CRITICAL --table-mode summary --pkg-types os demo:fixed
 ```
 
-**Point at:** the numbers in the summary table. `demo:old` has a lot of problems. `demo:fixed` has far fewer.
+**What you will see:** `demo:old (debian 10.13)` has about **562** problems. `demo:fixed (alpine)` has about **4**.
 
 **Say (short):**
-"A Docker image is our app plus a mini operating system. Our code is the same in both images. We only changed the first line of the Dockerfile, the base image. That one line removed most of the problems. The few left are from lodash, and we fix that in Demo 4."
+"A Docker image is our app plus a mini operating system. Here we only look at the operating system part, the part that comes from the base image. Our code is the same in both images. We only changed the first line of the Dockerfile, from Node 14 to Node 24 Alpine. That one line removed almost all of the problems."
 
-> If Trivy says `--table-mode` is unknown, remove `--table-mode summary` and scroll up to the top of the output.
+> Keep `--pkg-types os`. Without it, the summary lists every npm package inside the image (more than 1,000 lines).
 
 ---
 
-### Demo 3 – Scan the config files (C, 1 min)
+### Demo 3 – Scan the config files (C, 0:45)
 
 ```bash
 clear
 trivy config --severity HIGH,CRITICAL .
 ```
 
+**What you will see:** the summary shows `Dockerfile` **0**, `Dockerfile.old` **1**, `k8s/deployment.yaml` **3**.
+
 **Point at:**
-- `Dockerfile.old` → the image runs as **root** (admin)
-- `k8s/deployment.yaml` → `privileged: true`
+- `Dockerfile.old` → DS-0002: no `USER` line, so the image runs as **root** (admin)
+- `k8s/deployment.yaml` → KSV-0017: `privileged: true`
+
+There are 2 other Kubernetes findings. You do not need to explain them.
 
 **Say (short):**
-"Trivy also reads setup files, not just code. It tells us our container runs as admin, and our Kubernetes file gives the container full power over the machine."
+"Trivy also reads setup files, not just code. Our new Dockerfile is clean. The old one runs as admin, and our Kubernetes file gives the container full power over the machine."
 
 ---
 
-### Demo 4 – Security gate: fail, fix, pass (C, 1.5 min)
+### Demo 4 – Security gate: fail, fix, pass (C, 1:30)
 
 **Step 1 – Run Trivy like a pipeline would:**
 
@@ -186,6 +195,11 @@ cp config.fixed.js config.js
 
 **Say:** "First line: update lodash to 4.18.1, which fixes all four CVEs. Second line: replace the config file with one that reads the key from an environment variable instead of the code."
 
+> If the `npm` line fails (no internet, empty cache), use this instead. It needs no internet:
+> ```bash
+> git checkout 16e86b7 -- package.json package-lock.json config.js
+> ```
+
 **Step 3 – Scan again:**
 
 ```bash
@@ -194,14 +208,36 @@ trivy fs --severity HIGH,CRITICAL --exit-code 1 .
 echo $?
 ```
 
-Now it shows **0** = **pass**. The Report Summary shows **0** for both files.
+Now it shows **0** = **pass**. The Report Summary shows `package-lock.json` with **0**, and `config.js` is gone from the report because the secret is gone.
 
-**Then:** switch back to the slides and show the GitHub Actions screenshots (failed, then passed).
+**Optional (VS Code):** open **Source Control** (`Ctrl` + `Shift` + `G`) to show what changed: lodash 4.17.11 → 4.18.1, and the key removed from `config.js`.
+
+**Say:** "Zero means pass, so the deploy can go on. [A] will show how this runs automatically on GitHub."
+
+**Then:** switch back to the slides. A continues with the GitHub Actions slide.
 
 ---
 
-### After the presentation
+## Part 4 – Reset (after every practice run and after the presentation)
 
 ```bash
-git restore .
+cd ~/Documents/trivy-demo
+git restore --source=HEAD --staged --worktree .
+rm -rf node_modules
+git status
 ```
+
+- The `git restore` line puts the "bad" files back. Use this full line, not just `git restore .`:
+  the backup fix (`git checkout 16e86b7 -- ...`) stages the files, and plain `git restore .` does not undo that.
+- `rm -rf node_modules` is only needed if someone ran a full `npm install`. It is safe to run anyway.
+- `git status` must say **"nothing to commit, working tree clean"**.
+
+Check that the demo is "broken" again:
+
+```bash
+trivy fs --severity HIGH,CRITICAL --exit-code 1 . > /dev/null; echo $?
+```
+
+It must print **1**. Then you are ready to demo again.
+
+Do **not** delete the Docker images or Trivy's cache. Keeping them makes the next demo fast.
