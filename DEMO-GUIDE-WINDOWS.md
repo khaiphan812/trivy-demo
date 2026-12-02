@@ -131,9 +131,6 @@ trivy fs --severity HIGH,CRITICAL .
 
 The numbers can change a little when Trivy's database updates. Do not promise an exact number.
 
-**Say (short):**
-"Our app is tiny, but it uses an old library with known holes. Trivy found them just by reading our files. We did not even run the app. It also found a cloud key that someone typed into the code. Now [C] will scan the Docker image."
-
 ---
 
 ### Demo 2 – Scan the Docker image (C, 1:15)
@@ -148,9 +145,6 @@ trivy image --severity HIGH,CRITICAL --table-mode summary --pkg-types os demo:fi
 ```
 
 **What you will see:** `demo:old (debian 10.13)` has about **562** problems. `demo:fixed (alpine)` has about **4**.
-
-**Say (short):**
-"A Docker image is our app plus a mini operating system. Here we only look at the operating system part, the part that comes from the base image. Our code is the same in both images. We only changed the first line of the Dockerfile, from Node 14 to Node 24 Alpine. That one line removed almost all of the problems."
 
 > Keep `--pkg-types os`. Without it, the summary lists every npm package inside the image (more than 1,000 lines).
 
@@ -171,9 +165,6 @@ trivy config --severity HIGH,CRITICAL .
 
 There are 2 other Kubernetes findings. You do not need to explain them.
 
-**Say (short):**
-"Trivy also reads setup files, not just code. Our new Dockerfile is clean. The old one runs as admin, and our Kubernetes file gives the container full power over the machine."
-
 ---
 
 ### Demo 4 – Security gate: fail, fix, pass (C, 1:30)
@@ -188,16 +179,12 @@ $LASTEXITCODE
 
 The last line shows **1** = **fail**. A pipeline would stop here.
 
-**Say:** "By default Trivy only reports problems. With `--exit-code 1`, a problem means fail, so the pipeline stops and nothing gets deployed."
-
 **Step 2 – Fix both problems:**
 
 ```powershell
 npm install lodash@4.18.1 --package-lock-only --ignore-scripts --prefer-offline
 Copy-Item config.fixed.js config.js -Force
 ```
-
-**Say:** "First line: update lodash to 4.18.1, which fixes all four CVEs. Second line: replace the config file with one that reads the key from an environment variable instead of the code."
 
 > If the `npm` line fails (no internet, empty cache), use this instead. It needs no internet:
 > ```powershell
@@ -215,8 +202,6 @@ $LASTEXITCODE
 Now it shows **0** = **pass**. The Report Summary shows `package-lock.json` with **0**, and `config.js` is gone from the report because the secret is gone.
 
 **Optional (VS Code):** open **Source Control** (`Ctrl` + `Shift` + `G`) to show what changed: lodash 4.17.11 → 4.18.1, and the key removed from `config.js`.
-
-**Say:** "Zero means pass, so the deploy can go on. [A] will show how this runs automatically on GitHub."
 
 **Then:** switch back to the slides. A continues with the GitHub Actions slide.
 
